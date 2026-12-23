@@ -1,0 +1,8 @@
+POST http://localhost:11434/api/generate
+Content-Type: application/json
+
+{
+    "model": "qwen2.5:1.5b-instruct",
+    "prompt": "Explain goroutines in Go",
+    "stream": false
+}
