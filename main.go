@@ -11,7 +11,7 @@ import (
 func main() {
 	firstTime := time.Now()
 	fmt.Println("starting initialisation")
-	go parseAndSendData("warming the model") //add a " started heater" for the model
+	go parseAndSendData("warming the model") //warm up the local model in a different thread so that we can have quicker accesss
 	//if we send a data we can warm up the model on local memory and measure time to ensure model is working as intended before client use
 	reader := bufio.NewReader(os.Stdin)
 	prompt, err := reader.ReadString('\n')
