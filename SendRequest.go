@@ -19,7 +19,13 @@ func parseAndSendData(userPrompt string) (string, error) {
 	data := sendToLocalModel{
 		Model:  "qwen2.5:1.5b-instruct",
 		Prompt: userPrompt,
+		System: classifierPrompt,
 		Stream: false,
+		Options: Options{
+			Temperature: 0,
+			NumPredict:  20,
+		},
+		Format: schema,
 	}
 	jsonData, err := json.Marshal(data)
 	if err != nil {
@@ -35,6 +41,7 @@ func parseAndSendData(userPrompt string) (string, error) {
 	}
 	defer resp.Body.Close()
 	responseData, err := io.ReadAll(resp.Body)
+	fmt.Println(string(responseData))
 	if err != nil {
 		return "", fmt.Errorf("failed to read response: %w", err)
 	}
