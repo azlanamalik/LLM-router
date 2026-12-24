@@ -11,22 +11,22 @@ import (
 func main() {
 	firstTime := time.Now()
 	fmt.Println("starting initialisation")
-	go parseAndSendData("warming the model") //warm up the local model in a different thread so that we can have quicker accesss
+	go parseAndSendData("warming the model") // warm up the local model while waiting for input
 	//if we send a data we can warm up the model on local memory and measure time to ensure model is working as intended before client use
 	reader := bufio.NewReader(os.Stdin)
 	prompt, err := reader.ReadString('\n')
 	if err != nil {
 		log.Fatal("issue in reading from OS : ", err)
 	}
-	percievedHardness, err := parseAndSendData(prompt)
+	result, err := parseAndSendData(prompt)
 	if err != nil {
 		log.Fatal("issue in sending data", err)
 	}
 	fmt.Println("program has been running for: ", time.Since(firstTime))
-
-	switch percievedHardness {
+	switch result.Difficulty {
 	case 1:
 		fmt.Println("we are staying local")
+		fmt.Println(result.Answer)
 	case 2:
 		fmt.Println("OPENAI Instant")
 	case 3:

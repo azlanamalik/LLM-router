@@ -9,12 +9,12 @@ import (
 	"net/http"
 )
 
-func parseAndSendData(userPrompt string) (int, error) {
+func parseAndSendData(userPrompt string) (classification, error) {
 	/*
 		This method is involved in parsing the data if needed however nothing seems obvious so far so
 	*/
 	if userPrompt == "" {
-		return 0, errors.New("Dont waste my time... please put an input in")
+		return classification{}, errors.New("Dont waste my time... please put an input in")
 	}
 	data := sendToLocalModel{
 		Model:  "qwen2.5:1.5b-instruct",
@@ -23,13 +23,13 @@ func parseAndSendData(userPrompt string) (int, error) {
 		Stream: false,
 		Options: Options{
 			Temperature: 0,
-			NumPredict:  20,
+			NumPredict:  128,
 		},
 		Format: schema,
 	}
 	jsonData, err := json.Marshal(data)
 	if err != nil {
-		return 0, errors.New("issue in parsing the data into JSON")
+		return classification{}, errors.New("issue in parsing the data into JSON")
 	}
 	resp, err := http.Post(
 		"http://localhost:11434/api/generate",
@@ -37,23 +37,21 @@ func parseAndSendData(userPrompt string) (int, error) {
 		bytes.NewReader(jsonData),
 	)
 	if err != nil {
-		return 0, errors.New("issue in recieving the data")
+		return classification{}, errors.New("issue in recieving the data")
 	}
 	defer resp.Body.Close()
 	responseData, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return 0, fmt.Errorf("failed to read response: %w", err)
+		return classification{}, fmt.Errorf("failed to read response: %w", err)
 	}
 	var result OllamaResult
 	if err := json.Unmarshal(responseData, &result); err != nil {
-		return 0, fmt.Errorf("decode Ollama response: %w", err)
+		return classification{}, fmt.Errorf("decode Ollama response: %w", err)
 	}
 
-	var classification struct {
-		Difficulty int `json:"difficulty"`
+	var classified classification
+	if err := json.Unmarshal([]byte(result.Result), &classified); err != nil {
+		return classification{}, fmt.Errorf("decode classification: %w", err)
 	}
-	if err := json.Unmarshal([]byte(result.Result), &classification); err != nil {
-		return 0, fmt.Errorf("decode difficulty: %w", err)
-	}
-	return classification.Difficulty, nil
+	return classified, nil
 }
