@@ -22,6 +22,18 @@ func main() {
 	if err != nil {
 		log.Fatal("issue in sending data", err)
 	}
-	fmt.Println(percievedHardness)
 	fmt.Println("program has been running for: ", time.Since(firstTime))
+
+	switch percievedHardness {
+	case 1:
+		fmt.Println("we are staying local")
+	case 2:
+		fmt.Println("OPENAI Instant")
+	case 3:
+		fmt.Println("OPENAI Medium")
+	case 4:
+		fmt.Println("OPENAI High")
+	case 5:
+		fmt.Println("OPENAI Xtra High")
+	}
 }

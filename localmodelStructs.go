@@ -11,6 +11,7 @@ type sendToLocalModel struct {
 type OllamaResult struct {
 	Result string `json:"response"`
 }
+
 type Options struct {
 	Temperature float64 `json:"temperature"`
 	NumPredict  int     `json:"num_predict"`

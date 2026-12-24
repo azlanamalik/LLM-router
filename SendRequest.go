@@ -9,12 +9,12 @@ import (
 	"net/http"
 )
 
-func parseAndSendData(userPrompt string) (string, error) {
+func parseAndSendData(userPrompt string) (int, error) {
 	/*
 		This method is involved in parsing the data if needed however nothing seems obvious so far so
 	*/
 	if userPrompt == "" {
-		return "", errors.New("Dont waste my time... please put an input in")
+		return 0, errors.New("Dont waste my time... please put an input in")
 	}
 	data := sendToLocalModel{
 		Model:  "qwen2.5:1.5b-instruct",
@@ -29,7 +29,7 @@ func parseAndSendData(userPrompt string) (string, error) {
 	}
 	jsonData, err := json.Marshal(data)
 	if err != nil {
-		return "", errors.New("issue in parsing the data into JSON")
+		return 0, errors.New("issue in parsing the data into JSON")
 	}
 	resp, err := http.Post(
 		"http://localhost:11434/api/generate",
@@ -37,17 +37,23 @@ func parseAndSendData(userPrompt string) (string, error) {
 		bytes.NewReader(jsonData),
 	)
 	if err != nil {
-		return "", errors.New("issue in recieving the data")
+		return 0, errors.New("issue in recieving the data")
 	}
 	defer resp.Body.Close()
 	responseData, err := io.ReadAll(resp.Body)
-	fmt.Println(string(responseData))
 	if err != nil {
-		return "", fmt.Errorf("failed to read response: %w", err)
+		return 0, fmt.Errorf("failed to read response: %w", err)
 	}
-	var percievedHardness OllamaResult
-	if err := json.Unmarshal(responseData, &percievedHardness); err != nil {
-		return "", fmt.Errorf("issue in parsing received data: %w", err)
+	var result OllamaResult
+	if err := json.Unmarshal(responseData, &result); err != nil {
+		return 0, fmt.Errorf("decode Ollama response: %w", err)
 	}
-	return percievedHardness.Result, nil
+
+	var classification struct {
+		Difficulty int `json:"difficulty"`
+	}
+	if err := json.Unmarshal([]byte(result.Result), &classification); err != nil {
+		return 0, fmt.Errorf("decode difficulty: %w", err)
+	}
+	return classification.Difficulty, nil
 }
