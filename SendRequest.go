@@ -2,14 +2,16 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 )
 
-func parseAndSendData(userPrompt string) (classification, error) {
+func parseAndSendData(userPrompt string, ctx context.Context) (classification, error) {
 	/*
 		This method is involved in parsing the data if needed however nothing seems obvious so far so
 	*/
@@ -31,10 +33,25 @@ func parseAndSendData(userPrompt string) (classification, error) {
 	if err != nil {
 		return classification{}, errors.New("issue in parsing the data into JSON")
 	}
-	resp, err := http.Post(
+	/*
+		resp, err := http.Post(
+			"http://localhost:11434/api/generate",
+			"application/json",
+			bytes.NewReader(jsonData),
+		)
+	*/
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPost,
 		"http://localhost:11434/api/generate",
-		"application/json",
 		bytes.NewReader(jsonData),
+	)
+	req.Header.Set("Content-Type", "application/json")
+	client := &http.Client{
+		Timeout: 10 * time.Second,
+	}
+	resp, err := client.Do(
+		req,
 	)
 	if err != nil {
 		return classification{}, errors.New("issue in recieving the data")

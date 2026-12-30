@@ -17,7 +17,12 @@ import (
 )
 
 func main() {
-	if err := run(); err != nil {
+	ctx, cancel := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+	)
+	defer cancel()
+	if err := run(ctx); err != nil {
 		slog.Error(
 			"application failed",
 			"error", err,
@@ -25,39 +30,29 @@ func main() {
 	}
 	os.Exit(1)
 }
-func run() error {
+func run(ctx context.Context) error {
 	firstTime := time.Now()
 	fmt.Println("starting initialisation")
-	go parseAndSendData("warming the model") // warm up the local model while waiting for input
+	go parseAndSendData("warming the model", ctx) // warm up the local model while waiting for input
 	//if we send a data we can warm up the model on local memory and measure time to ensure model is working as intended before client use
 	reader := bufio.NewReader(os.Stdin)
 	prompt, err := reader.ReadString('\n')
 	if err != nil {
 		log.Fatal("issue in reading from OS : ", err)
 	}
-	result, err := parseAndSendData(prompt)
+	result, err := parseAndSendData(prompt, ctx)
 	if err != nil {
 		log.Fatal("issue in sending data", err)
 	}
 	fmt.Println("program has been running for: ", time.Since(firstTime))
 	switch result.Difficulty {
 	case 1:
-		if err := rungroq(); err != nil {
-			return err
-		}
 		fmt.Println("we are staying local")
-		//fmt.Println(result.Answer)
-
+		fmt.Println(result.Answer)
 	case 2:
-		if err := rungroq(); err != nil {
-			return err
-		}
-		fmt.Println("OPENAI Instant")
+		fmt.Println("Groq")
 	case 3:
-		if err := rungroq(); err != nil {
-			return err
-		}
-		fmt.Println("OPENAI Medium")
+		fmt.Println("Gemini")
 	case 4:
 		fmt.Println("OPENAI High")
 	case 5:
@@ -65,7 +60,7 @@ func run() error {
 	}
 	return nil
 }
-func rungroq() error {
+func runGroq(ctx context.Context) error {
 	err := godotenv.Load()
 	if err != nil {
 		return errors.New("forgot a .env file....")
