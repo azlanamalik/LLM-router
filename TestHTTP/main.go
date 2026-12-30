@@ -10,9 +10,10 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"time"
 )
 
-func run(ctx context.Context) error {
+func run(ctx context.Context, client *http.Client) error {
 	body := httpTestsend{
 		Name:       "azi",
 		SecondName: "maly",
@@ -32,7 +33,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("Issue with getting a response : %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("execute request: %w", err)
 	}
@@ -64,12 +65,15 @@ func run(ctx context.Context) error {
 }
 
 func main() {
+	client := &http.Client{
+		Timeout: 10 * time.Second,
+	}
 	ctx, cancel := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
 	)
 	defer cancel()
-	if err := run(ctx); err != nil {
+	if err := run(ctx, client); err != nil {
 		slog.Error("error with the message of : ", "error", err)
 	}
 }

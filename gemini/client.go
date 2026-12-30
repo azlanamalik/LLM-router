@@ -87,6 +87,11 @@ func (c *Client) Generate(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("issue in reading the bytes : %w", err)
 	}
-	fmt.Println(string(data))
-	return "", nil
+	var result Response
+	if err := json.Unmarshal(data, &result); err != nil {
+		return "", fmt.Errorf("issue in parsing the variable back to the desired struct : %w", err)
+	}
+	promptOut := result.Candidates[0].Content.Parts[0].Text
+	fmt.Println(promptOut)
+	return promptOut, nil
 }
